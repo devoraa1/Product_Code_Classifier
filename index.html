@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product Code Classifier — DFA</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">CS302 · MCO1 · Automata Theory and Formal Languages</p>
+    <h1>Product Code Classifier</h1>
+    <p class="sub">
+      A deterministic finite automaton that validates and classifies product codes of the form
+      <code>PREFIX-YY-NNN</code>. Paste many codes, watch the machine read them symbol by symbol,
+      and see exactly why each rejected code fails.
+    </p>
+    <div class="spec">
+      <span class="tag el"><b>EL</b> Electronics</span>
+      <span class="tag cl"><b>CL</b> Clothing</span>
+      <span class="tag bk"><b>BK</b> Books</span>
+      <span class="re">r = (EL + CL + BK)-DD-DDD</span>
+      <span class="re">M = (Q, Σ, δ, q₀, F) · |Q| = 29</span>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#classify">Batch classifier</a>
+      <a href="#results">Results</a>
+      <a href="#inspector">DFA inspector</a>
+      <a href="#table">Transition table</a>
+      <a href="#tests">Test suite</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. BATCH INPUT + SUMMARY ------------------------------------------- -->
+  <section class="card" id="classify">
+    <div class="card-head">
+      <h2><span class="num">1</span> Batch classifier</h2>
+      <p>One code per line. Every code is run through the same DFA, one transition per character.</p>
+    </div>
+    <div class="split">
+      <div class="input-col">
+        <label for="codes" class="sr">Product codes, one per line</label>
+        <textarea id="codes" spellcheck="false" autocomplete="off"
+          placeholder="EL-26-105&#10;CL-25-007&#10;BK-24-310"></textarea>
+        <div class="opts">
+          <label><input type="checkbox" id="opt-trim" checked> Trim spaces around each code</label>
+          <label><input type="checkbox" id="opt-split" checked> Also split on commas and semicolons</label>
+        </div>
+        <div class="btnrow">
+          <button id="btn-run" class="primary" type="button">Classify all</button>
+          <button id="btn-sample" type="button">Load sample</button>
+          <label class="btn" for="file">Upload .txt / .csv</label>
+          <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+          <button id="btn-clear" type="button">Clear</button>
+        </div>
+      </div>
+      <div class="summary-col" id="summary" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 2. RESULTS --------------------------------------------------------- -->
+  <section class="card" id="results">
+    <div class="card-head">
+      <h2><span class="num">2</span> Results</h2>
+      <p>Select a row to open its trace in the DFA inspector.</p>
+    </div>
+    <div class="toolbar">
+      <div class="chips" role="group" aria-label="Filter results">
+        <button type="button" class="chip on" data-filter="all">All</button>
+        <button type="button" class="chip" data-filter="valid">Valid</button>
+        <button type="button" class="chip" data-filter="invalid">Invalid</button>
+        <button type="button" class="chip el" data-filter="EL">EL</button>
+        <button type="button" class="chip cl" data-filter="CL">CL</button>
+        <button type="button" class="chip bk" data-filter="BK">BK</button>
+      </div>
+      <input type="search" id="search" placeholder="Search codes or reasons…" aria-label="Search results">
+      <button type="button" id="btn-csv">Export CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table class="grid" id="results-table">
+        <thead>
+          <tr><th>#</th><th>Code</th><th>Result</th><th>Category</th><th>Final state</th><th>Why</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. DFA INSPECTOR --------------------------------------------------- -->
+  <section class="card" id="inspector">
+    <div class="card-head">
+      <h2><span class="num">3</span> DFA inspector</h2>
+      <p>Step through one code and watch δ move the machine. Failed transitions fall into the dead state qD.</p>
+    </div>
+
+    <div class="insp-bar">
+      <label for="insp-input" class="sr">Code to trace</label>
+      <input type="text" id="insp-input" spellcheck="false" autocomplete="off" value="EL-26-105">
+      <div class="ctrl" role="group" aria-label="Step controls">
+        <button type="button" id="st-reset" title="Back to start">⏮</button>
+        <button type="button" id="st-prev" title="Previous step">◀</button>
+        <button type="button" id="st-play" class="primary" title="Play / pause">▶ Play</button>
+        <button type="button" id="st-next" title="Next step">▶|</button>
+        <button type="button" id="st-end" title="Jump to end">⏭</button>
+      </div>
+    </div>
+
+    <div class="chars" id="chars" aria-label="Input symbols"></div>
+    <p class="status" id="status" aria-live="polite"></p>
+
+    <div class="diagram-wrap">
+      <svg id="diagram" viewBox="0 0 1060 470" role="img"
+           aria-label="State transition diagram of the product code DFA"></svg>
+    </div>
+    <p class="note">
+      Digits are drawn as <em>digit</em> (any of 0–9). Every transition not drawn goes to the dead state qD,
+      which loops to itself on every symbol — the transition table below lists every edge exactly.
+    </p>
+  </section>
+
+  <!-- 4. TRANSITION TABLE ------------------------------------------------ -->
+  <section class="card" id="table">
+    <div class="card-head">
+      <h2><span class="num">4</span> Transition table δ</h2>
+      <p>The program reads this exact table. The cell used by the current inspector step is highlighted.
+         → marks the start state and * marks accepting states.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="grid delta" id="delta-table"></table>
+    </div>
+  </section>
+
+  <!-- 5. TEST SUITE ------------------------------------------------------ -->
+  <section class="card" id="tests">
+    <div class="card-head">
+      <h2><span class="num">5</span> Test suite</h2>
+      <p>Valid codes, wrong prefixes, missing characters, extra characters, bad separators, and characters outside Σ.</p>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="btn-tests" class="primary">Run all tests</button>
+      <span class="test-sum" id="test-sum"></span>
+    </div>
+    <div class="table-wrap">
+      <table class="grid" id="test-table">
+        <thead>
+          <tr><th>#</th><th>Input</th><th>Test case</th><th>Expected</th><th>Actual</th><th>Final state</th><th>Pass</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot wrap">
+  <p>Jimaol, Ariane M. &amp; Abitria, Indira Gandi B. · BSCS-3C · Instructor: Mr. Riz Rupert Ortiz</p>
+  <p>The classifier is implemented from the transition table in <code>dfa.js</code>; no regular expression is used for validation.</p>
+</footer>
+
+<script src="dfa.js"></script>
+<script src="tests.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
